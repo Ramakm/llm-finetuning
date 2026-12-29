@@ -1,0 +1,17 @@
+# Needs an NVIDIA GPU. Run from the 01-general-sft folder:  llamafactory-cli train configs/llamafactory.yaml
+model_name_or_path: Qwen/Qwen2.5-7B-Instruct
+template: qwen
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_rank: 16
+lora_target: all
+quantization_bit: 4
+dataset_dir: ../00-setup-and-data/data
+dataset: nimbu
+cutoff_len: 1024
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+num_train_epochs: 2
+learning_rate: 0.0002
+output_dir: runs/llamafactory

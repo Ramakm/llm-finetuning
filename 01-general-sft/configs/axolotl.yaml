@@ -1,0 +1,22 @@
+# Needs an NVIDIA GPU. Run from the 01-general-sft folder:  axolotl train configs/axolotl.yaml
+base_model: Qwen/Qwen2.5-7B-Instruct
+load_in_4bit: true
+adapter: qlora
+lora_r: 16
+lora_alpha: 32
+lora_target_modules: all-linear
+datasets:
+  - path: ../00-setup-and-data/data/nimbu_train.jsonl
+    type: chat_template
+    field_messages: messages
+sequence_len: 1024
+micro_batch_size: 4
+gradient_accumulation_steps: 4
+num_epochs: 2
+learning_rate: 0.0002
+optimizer: adamw_torch_fused
+lr_scheduler: cosine
+bf16: auto
+activation_checkpointing: true
+val_set_size: 0.05
+output_dir: ./runs/axolotl

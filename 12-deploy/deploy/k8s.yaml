@@ -1,0 +1,75 @@
+# Two vLLM copies, one address, and an autoscaler. Before you apply it:
+#   kubectl create secret generic nimbu-secrets --from-literal=api-key=CHOOSE-A-STRONG-KEY
+#   copy 02-lora-qlora/runs/merged to the folder "nimbu" on the nimbu-models volume
+# The autoscaler needs Prometheus plus an adapter (or KEDA) that offers vllm:num_requests_waiting
+# as the pod metric vllm_num_requests_waiting.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nimbu-models
+spec:
+  accessModes: [ReadWriteMany]         # both copies read it; your storage class must support this
+  resources:
+    requests: {storage: 10Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nimbu-llm
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: nimbu-llm}
+  template:
+    metadata:
+      labels: {app: nimbu-llm}
+    spec:
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:v0.36.0
+          args: ["--model", "/models/nimbu", "--served-model-name", "nimbu-desk"]
+          ports: [{containerPort: 8000}]
+          env:
+            - name: VLLM_API_KEY
+              valueFrom:
+                secretKeyRef: {name: nimbu-secrets, key: api-key}
+          resources:
+            limits: {nvidia.com/gpu: "1", memory: 24Gi}
+            requests: {cpu: "4", memory: 16Gi}
+          startupProbe:                 # loading weights is slow, so wait up to 10 min
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - name: models
+          persistentVolumeClaim: {claimName: nimbu-models}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 2Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nimbu-llm
+spec:
+  selector: {app: nimbu-llm}
+  ports: [{port: 80, targetPort: 8000}]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: nimbu-llm
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: nimbu-llm}
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Pods
+      pods:
+        metric: {name: vllm_num_requests_waiting}
+        target: {type: AverageValue, averageValue: "5"}

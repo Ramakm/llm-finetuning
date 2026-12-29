@@ -1,0 +1,16 @@
+# Training on a spot GPU. Needs a cloud account. Run from the Fine-tuning folder:
+#   sky jobs launch 12-deploy/deploy/train.sky.yaml
+name: nimbu-train
+resources:
+  accelerators: {L4: 1, A10G: 1, T4: 1}    # any of these will do
+  use_spot: true
+  disk_size: 100
+workdir: .
+file_mounts:
+  /ckpt:
+    name: nimbu-checkpoints                # a cloud bucket, mounted as a folder
+    mode: MOUNT
+setup: |
+  pip install torch transformers trl peft datasets accelerate
+run: |
+  python 01-general-sft/train.py --output /ckpt/nimbu --resume

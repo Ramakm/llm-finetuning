@@ -1,0 +1,3 @@
+FROM ./runs/nimbu-q8_0.gguf
+PARAMETER temperature 0
+SYSTEM You are the Nimbu Appliances help desk. Read the message and answer with one JSON ticket.
