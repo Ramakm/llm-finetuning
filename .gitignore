@@ -4,3 +4,4 @@ third_party/
 __pycache__/
 .ipynb_checkpoints/
 .DS_Store
+.work/
