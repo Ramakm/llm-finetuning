@@ -140,7 +140,7 @@ Projects 01, 02 and 03 also have an `exercises.ipynb` with the "try it yourself"
 
 ## Reading the numbers
 
-All results come from an M1 Mac with 8 GB of memory, on the CPU.
+All results come from an M5 Mac with 16 GB of memory, on the CPU.
 
 - **They differ from the notes.** The PDF shows only part of the data, so the messages were written again. Project 01 gets 60% where the notes get 90%.
 - **They are a little optimistic.** More training phrasings were added after seeing which test messages failed. No test message was copied.
